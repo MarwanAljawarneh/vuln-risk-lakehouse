@@ -30,7 +30,7 @@ Records are deduplicated by CVE identifier using a PySpark window function, prio
 | `date_added` | DATE | Date added to the KEV catalog |
 | `due_date` | DATE | CISA remediation due date |
 | `ransomware_use` | STRING | Known ransomware campaign use |
-| `cwes` | ARRAY<STRING> | Associated CWE identifiers |
+| `cwes` | `ARRAY<STRING>` | Associated CWE identifiers |
 | `forensic_triage` | STRING | Forensic triage requirement |
 | `notes` | STRING | Source references and additional information |
 | `required_action` | STRING | Recommended remediation actions |
@@ -67,3 +67,5 @@ FROM vuln_lakehouse.silver.kev_current;
 **Result:** 1,795 records, 1,795 unique CVEs, and one catalog release (`2026.11.24`).
 
 **Data quality:** No null CVE identifiers, missing required dates, or invalid CVE identifier formats were identified in the initial snapshot.
+
+![KEV Silver Validation](../../docs/screenshots/kev_silver_validation.png)
