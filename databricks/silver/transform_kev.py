@@ -4,6 +4,7 @@
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 from pyspark.sql.window import Window
+from delta.tables import DeltaTable
 
 SOURCE_TABLE = "vuln_lakehouse.bronze.kev_raw"
 TARGET_TABLE = "vuln_lakehouse.silver.kev_current"
@@ -108,12 +109,20 @@ deduplicated_df = (
 
 print("Records after deduplication:", deduplicated_df.count())
 
-# Initial full refresh; incremental MERGE will replace this in a later phase.
+# Incrementally merge the latest KEV records into Silver.
+target = DeltaTable.forName(spark, TARGET_TABLE)
+
 (
-    deduplicated_df.write
-    .format("delta")
-    .mode("overwrite")
-    .option("overwriteSchema", "true")
-    .saveAsTable(TARGET_TABLE)
+    target.alias("t")
+    .merge(
+        deduplicated_df.alias("s"),
+        "t.cve_id = s.cve_id",
+    )
+    .whenMatchedUpdateAll(
+        condition="s.date_released > t.date_released",
+    )
+    .whenNotMatchedInsertAll()
+    .execute()
 )
-print(f"Successfully wrote {TARGET_TABLE}")
+
+print(f"Successfully merged into {TARGET_TABLE}")
